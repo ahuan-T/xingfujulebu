@@ -1,0 +1,6 @@
+{
+  "i18n-ally.localesPaths": [
+    "polyv-web-live-watch-sdk-master/src/assets/lang",
+    "polyv-web-live-watch-sdk-master/src/components/component-icons/pc/icons/lang"
+  ]
+}

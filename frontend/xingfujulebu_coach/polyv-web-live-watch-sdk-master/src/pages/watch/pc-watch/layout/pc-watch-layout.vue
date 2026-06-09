@@ -1,0 +1,564 @@
+<!-- @file PC 端观看页主体布局 -->
+<template>
+  <div class="c-pc-watch-layout g-outside">
+    <!-- 顶部固定toast提示 -->
+    <pc-connect-mic-tips
+      v-if="isDeviceRecoverFailed"
+      class="c-pc-watch-layout__tips"
+    />
+
+    <!-- 上半部分 -->
+    <div
+      class="c-pc-watch-layout__main-wrap"
+      :class="{
+        'c-pc-watch-layout__main-wrap--has-doc': canRenderDoc,
+        'c-pc-watch-layout__main-wrap--center': pcAsideSectionIsEmpty && !isFullscreen,
+      }"
+    >
+      <div
+        class="c-pc-watch-layout__main g-boundary"
+        :class="{
+          'c-pc-watch-layout__main--sub-pack-up': subScreenPackUp,
+        }"
+      >
+        <!-- 主体布局左侧 -->
+        <div class="c-pc-watch-layout__main__left">
+          <!-- 基础信息区域 -->
+          <div
+            v-if="!iframeMode"
+            class="c-pc-watch-layout__main__basic-wrap"
+          >
+            <pc-basic-info />
+          </div>
+        </div>
+
+        <!-- 主体布局右侧 -->
+        <div
+          v-show="!pcAsideSectionIsEmpty"
+          class="c-pc-watch-layout__main__right"
+        >
+          <!-- 右侧顶部占位 -->
+          <div
+            v-if="canRenderDoc"
+            class="c-pc-watch-layout__main__right__top"
+          ></div>
+
+          <!-- 右侧主体 -->
+          <div class="c-pc-watch-layout__main__right__content">
+            <!-- 页面广告 -->
+            <pc-page-advert v-if="!isPlaybackWatchUrl" />
+
+            <!-- 侧边菜单栏 -->
+            <div class="c-pc-watch-layout__main__right__content__inner">
+              <pc-watch-aside-menu />
+            </div>
+          </div>
+
+          <!-- 打赏支付 -->
+          <pc-donate-pay-qrcode class="c-pc-watch-layout__main__right__donate-pay" />
+        </div>
+
+        <!-- 播放器和文档主体区--包括全屏 -->
+        <div
+          class="c-pc-watch-layout__main__fullscreen-wrap"
+          :class="{
+            'c-pc-watch-layout__main__fullscreen-wrap--fullscreened': isFullscreen,
+          }"
+          @mousemove="showPlayerControl"
+          @mouseenter="showPlayerControl"
+          @mouseleave="hidePlayerControl"
+        >
+          <div class="c-pc-watch-layout__main__fullscreen-wrap__height"></div>
+
+          <!-- 播放器层 -->
+          <div
+            :class="{
+              'c-pc-watch-layout__main__player-wrap': true,
+              'c-pc-watch-layout__main__player-wrap--right':
+                mainScreen !== MainScreenContent.Player,
+            }"
+          >
+            <div class="c-pc-watch-layout__main__player-content">
+              <div class="c-pc-watch-layout__main__player-inner">
+                <pc-connect-mic-user-item
+                  v-if="masterMicItem"
+                  :key="`master-stream-${masterMicItem.streamId}`"
+                  :mic-item="masterMicItem"
+                  :mic-info-visible="mainScreen !== MainScreenContent.Player"
+                />
+                <pc-player-main v-if="canRenderPlayer" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 文档层 -->
+          <div
+            v-if="canRenderDoc"
+            :class="{
+              'c-pc-watch-layout__main__player-wrap': true,
+              'c-pc-watch-layout__main__player-wrap--right': mainScreen !== MainScreenContent.Doc,
+            }"
+          >
+            <div class="c-pc-watch-layout__main__player-content">
+              <div class="c-pc-watch-layout__main__player-inner">
+                <pc-doc />
+              </div>
+            </div>
+          </div>
+
+          <!-- 副屏收起控件 -->
+          <div
+            v-show="!isFullscreen"
+            class="c-pc-watch-layout__sub-pack-up-wrap"
+          >
+            <pc-watch-sub-pack-up v-if="canRenderDoc" />
+          </div>
+
+          <!-- 播放器弹幕层 -->
+          <div class="c-pc-watch-layout__main-layer c-pc-watch-layout__main__player-barrage">
+            <pc-barrage />
+          </div>
+
+          <transition name="fade">
+            <div
+              ref="ProductDetailDialogRef"
+              class="c-pc-watch-layout__main-layer c-pc-watch-layout__main__product-detail-dialog"
+              v-if="iarSdkLoaded && productDetailVisible"
+            >
+              <div class="c-pc-watch-layout__main__product-detail-dialog__inner">
+                <pc-product-detail />
+              </div>
+            </div>
+          </transition>
+
+          <!-- 播放器控制栏层 -->
+          <div
+            ref="PlayerControlWrapperRef"
+            class="c-pc-watch-layout__main-layer c-pc-watch-layout__main__player-control"
+          >
+            <div class="c-pc-watch-layout__main__player-product-bubble">
+              <pc-product-bubble v-if="iarSdkLoaded" />
+            </div>
+            <transition name="fade">
+              <pc-player-control
+                v-if="canRenderPlayer"
+                v-show="playerControlVisible"
+              />
+            </transition>
+          </div>
+
+          <!-- 直播倒计时 + 直播预约层 -->
+          <pc-count-down-layer
+            class="c-pc-watch-layout__main-layer c-pc-watch-layout__main__count-down"
+          />
+
+          <!-- 课堂激励点赞动画 -->
+          <motivation-like-animation
+            v-if="donateAnimationVisible"
+            class="c-pc-watch-layout__main-layer c-pc-watch-layout__main__motivation-like-animation"
+            :enable-types="[MotivationLikeType.Mic]"
+          />
+
+          <speak-top-business layout="pc"></speak-top-business>
+        </div>
+      </div>
+    </div>
+
+    <!-- 下半部分 -->
+    <div
+      v-if="!isPlaybackWatchUrl && !iframeMode"
+      class="c-pc-watch-layout__menu-panel-wrap"
+    >
+      <div class="c-pc-watch-layout__menu-panel-content g-boundary">
+        <!-- 多会场（横向布局） -->
+        <pc-multi-meeting-horizontal
+          v-if="multiMeetingEnabled && multiMeetingListLayout === MultiMeetingListLayout.Horizontal"
+        />
+
+        <!-- 底部菜单栏 -->
+        <!-- <pc-watch-bottom-menu /> -->
+      </div>
+    </div>
+
+    <!-- 页脚 -->
+    <!-- <pc-page-footer /> -->
+  </div>
+</template>
+
+<script setup lang="ts">
+import { $ } from '@just4/dom';
+import { onMounted, ref, watch } from 'vue';
+import PcBasicInfo from '@/components/common-business/basic-info/pc-basic-info.vue';
+// import PcPageFooter from '@/components/common-business/page-footer/pc-page-footer.vue';
+import PcBarrage from '@/components/page-watch-common/barrage/pc-barrage.vue';
+import PcConnectMicUserItem from '@/components/page-watch-common/connect-mic/pc-connect-mic/pc-connect-mic-user-item.vue';
+import PcDoc from '@/components/page-watch-common/doc/pc-doc.vue';
+import PcDonatePayQrcode from '@/components/page-watch-common/donate/donate-panel/pc-donate-panel/pc-donate-pay-qrcode.vue';
+import PcMultiMeetingHorizontal from '@/components/page-watch-common/multi-meeting/pc-multi-meeting/pc-multi-meeting-horizontal.vue';
+import PcPageAdvert from '@/components/page-watch-common/page-advert/pc-page-advert.vue';
+import PcPlayerControl from '@/components/page-watch-common/player/player-control/pc-player-control/pc-player-control.vue';
+import PcPlayerMain from '@/components/page-watch-common/player/player-main/pc-player-main/pc-player-main.vue';
+import PcWatchAsideMenu from './pc-watch-aside-menu.vue';
+// import PcWatchBottomMenu from './pc-watch-bottom-menu.vue';
+import PcWatchSubPackUp from './pc-watch-sub-pack-up.vue';
+import PcCountDownLayer from '@/components/page-watch-common/count-down-layer/pc-count-down-layer.vue';
+import MotivationLikeAnimation from '@/components/page-watch-common/motivation/motivation-like-animation/motivation-like-animation.vue';
+import SpeakTopBusiness from '@/components/page-watch-common/chat/chat-speak-top/speak-top-business.vue';
+import PcProductBubble from '@/components/page-watch-common/interactive-receive/product/pc-product-bubble.vue';
+import PcProductDetail from '@/components/page-watch-common/product-detail/pc-product-detail.vue';
+
+import { storeDefinitionToRefs } from '@/plugins/pinia/util';
+import { useConnectMicStore } from '@/store/use-connect-mic-store';
+import { SwitchTipsStatus, usePlayerStore } from '@/store/use-player-store';
+import { useDocStore } from '@/store/use-doc-store';
+import { useLayoutStore } from '@/store/use-layout-store';
+import { useMultiMeetingStore } from '@/store/use-multi-meeting-store';
+import { useThemeStore } from '@/store/use-theme-store';
+import { useWatchAppStore } from '@/store/use-watch-app-store';
+import { useDonateStore } from '@/store/use-donate-store';
+import { useInteractReceiveStore } from '@/store/use-interact-receive-store';
+
+import {
+  MainScreenContent,
+  MultiMeetingListLayout,
+  MotivationLikeType,
+} from '@polyv/live-watch-sdk';
+import { useHoverVisible } from '@/hooks/behaviors/use-hover-visible';
+import PcConnectMicTips from '@/components/page-watch-common/connect-mic/pc-connect-mic/pc-connect-mic-tips.vue';
+
+const { iframeMode, isPlaybackWatchUrl } = storeDefinitionToRefs(useWatchAppStore);
+
+const { canRenderPlayer, switchQualityTipStatus, showControl } =
+  storeDefinitionToRefs(usePlayerStore);
+
+const { canRenderDoc } = storeDefinitionToRefs(useDocStore);
+
+const { mainScreen, subScreenPackUp, isFullscreen, pcAsideSectionIsEmpty } =
+  storeDefinitionToRefs(useLayoutStore);
+
+const { masterMicItem, isDeviceRecoverFailed } = storeDefinitionToRefs(useConnectMicStore);
+
+const { multiMeetingListLayout, multiMeetingEnabled } = storeDefinitionToRefs(useMultiMeetingStore);
+
+const { donateAnimationVisible } = storeDefinitionToRefs(useDonateStore);
+
+const { iarSdkLoaded, productDetailVisible } = storeDefinitionToRefs(useInteractReceiveStore);
+
+const PlayerControlWrapperRef = ref<HTMLDivElement>();
+const ProductDetailDialogRef = ref<HTMLDivElement>();
+
+const {
+  hoverItemVisible: playerControlVisible,
+  showHoverItem: showPlayerControlItem,
+  forceShowHoverItem: forceShowPlayerControlItem,
+  hideHoverItem: hidePlayerControl,
+} = useHoverVisible();
+
+function showPlayerControl(e: MouseEvent) {
+  // 聚焦在播放器控制栏上时，不需要自动隐藏
+  if (
+    PlayerControlWrapperRef.value &&
+    e.target &&
+    PlayerControlWrapperRef.value.contains(e.target as HTMLElement)
+  ) {
+    forceShowPlayerControlItem();
+    return;
+  }
+
+  showPlayerControlItem();
+}
+
+const { pcWatchBackgroundImage } = storeDefinitionToRefs(useThemeStore);
+
+onMounted(() => {
+  // 需要在 body 设置全局背景
+  $(document.body).addClass(['plv-pc-watch-bg', 'pws-pc-watch-bg']);
+  if (pcWatchBackgroundImage.value) {
+    document.body.style.setProperty(
+      'background-image',
+      `url("${pcWatchBackgroundImage.value}")`,
+      'important',
+    );
+  }
+});
+
+// switchQualityTipStatus 状态改变时显示控制栏
+watch(switchQualityTipStatus, () => {
+  if (
+    [SwitchTipsStatus.Finish, SwitchTipsStatus.Switching].includes(switchQualityTipStatus.value)
+  ) {
+    showPlayerControlItem();
+  }
+});
+
+watch(showControl, val => {
+  if (val === true) {
+    showPlayerControlItem();
+    showControl.value = false;
+  }
+});
+</script>
+
+<style lang="scss">
+// 直播倒计时层
+$--layer-zIndex-count-down: 310;
+// 课堂激励动画层
+$--layer-zIndex-motivation-like-animation: 310;
+
+// 左侧占比
+$--layout-left-width-percent: 76.2% !default;
+// 右侧宽度占比
+$--layout-right-width-percent: 100% - $--layout-left-width-percent !default;
+// 播放器比例
+$--layout-player-percent: 56.25% !default;
+// 副屏收起时的高度
+$--layout-sub-pack-up-height: 40px !default;
+
+.plv-pc-watch-bg {
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  background-position: top;
+  background-size: cover;
+}
+
+.c-pc-watch-layout {
+  width: 100%;
+  height: 100%;
+}
+
+.c-pc-watch-layout__tips {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 100;
+}
+
+.c-pc-watch-layout__main-wrap {
+  position: relative;
+  // ==START==  @PLV-TODO Remove 1rem  ==START==
+  padding-top: 0.762 * 0.5625 * 0.08rem;
+  // padding-top: 3%;
+  // ==END== @PLV-TODO Remove 1rem  ==END==
+  padding-bottom: 32px;
+}
+
+.c-pc-watch-layout__main-wrap--center {
+  .c-pc-watch-layout__main__player-wrap,
+  .c-pc-watch-layout__main-layer {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .c-pc-watch-layout__main__left {
+    margin: 0 auto;
+  }
+}
+
+.c-pc-watch-layout__main {
+  position: relative;
+  // color: #fff;
+}
+
+.c-pc-watch-layout__main__fullscreen-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  // z-index: 90;
+  width: 100%;
+  pointer-events: none;
+}
+.c-pc-watch-layout__main__fullscreen-wrap__height {
+  width: $--layout-left-width-percent;
+  &::before {
+    display: block;
+    width: 100%;
+    height: 0;
+    padding-bottom: $--layout-player-percent;
+    content: '';
+  }
+}
+
+.c-pc-watch-layout__main__player-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  // z-index: 200;
+  z-index: 0;
+  width: $--layout-left-width-percent;
+  height: 100%;
+  pointer-events: initial;
+}
+.c-pc-watch-layout__main__player-content,
+.c-pc-watch-layout__main__player-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.c-pc-watch-layout__main__player-wrap--right {
+  right: 0;
+  bottom: initial;
+  left: initial;
+  z-index: 100;
+  width: $--layout-right-width-percent;
+  height: initial;
+
+  .c-pc-watch-layout__main__player-content {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 0;
+    padding-bottom: $--layout-player-percent;
+  }
+}
+
+.c-pc-watch-layout__main-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: $--layout-left-width-percent;
+  height: 100%;
+  pointer-events: none;
+}
+
+.c-pc-watch-layout__sub-pack-up-wrap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 110;
+  width: $--layout-right-width-percent;
+  height: $--layout-sub-pack-up-height;
+}
+
+.c-pc-watch-layout__main__player-barrage {
+  z-index: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+.c-pc-watch-layout__main__player-control {
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.c-pc-watch-layout__main__count-down {
+  z-index: $--layer-zIndex-count-down;
+}
+.c-pc-watch-layout__main__motivation-like-animation {
+  top: 25%;
+  z-index: $--layer-zIndex-motivation-like-animation;
+  height: 50%;
+  padding-bottom: 0;
+}
+
+.c-pc-watch-layout__main__fullscreen-wrap--fullscreened {
+  .c-pc-watch-layout__main-layer {
+    width: 100%;
+  }
+  .c-pc-watch-layout__main__player-wrap {
+    width: 100%;
+  }
+  .c-pc-watch-layout__main__player-wrap--right {
+    display: none;
+  }
+}
+
+.c-pc-watch-layout__main__left {
+  position: relative;
+  width: $--layout-left-width-percent;
+
+  &::before {
+    display: block;
+    width: 100%;
+    height: 0;
+    padding-bottom: $--layout-player-percent;
+    content: '';
+    background: #212121;
+  }
+}
+
+.c-pc-watch-layout__main__basic-wrap {
+  padding: 22px 20px;
+  background-color: rgba(#000000, 0.4);
+}
+
+.c-pc-watch-layout__main__right {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: $--layout-right-width-percent;
+  height: 100%;
+  pointer-events: none;
+}
+.c-pc-watch-layout__main__right__top {
+  width: 100%;
+  &::after {
+    display: block;
+    width: 100%;
+    height: 0;
+    padding-bottom: $--layout-player-percent;
+    content: '';
+    background: #212121;
+  }
+}
+.c-pc-watch-layout__main__right__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  pointer-events: initial;
+}
+.c-pc-watch-layout__main__right__content__inner {
+  flex: 1;
+}
+.c-pc-watch-layout__main__right__donate-pay {
+  pointer-events: initial;
+}
+
+.c-pc-watch-layout__main--sub-pack-up {
+  .c-pc-watch-layout__main__player-wrap--right {
+    height: $--layout-sub-pack-up-height;
+    overflow: hidden;
+  }
+  .c-pc-watch-layout__main__right__top::after {
+    height: $--layout-sub-pack-up-height;
+    padding-bottom: initial;
+  }
+}
+
+.c-pc-watch-layout__menu-panel-content {
+  box-sizing: border-box;
+  padding: 0 32px;
+  background-color: $--color-white;
+}
+@media (max-width: 1440px) {
+  .c-pc-watch-layout__menu-panel-content {
+    padding: 0 24px;
+  }
+}
+
+.c-pc-watch-layout__main__player-product-bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.c-pc-watch-layout__main__product-detail-dialog {
+  z-index: 3001;
+
+  .c-pc-watch-layout__main__product-detail-dialog__inner {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 30%;
+    min-width: 300px;
+    height: 100%;
+    pointer-events: initial;
+  }
+}
+</style>

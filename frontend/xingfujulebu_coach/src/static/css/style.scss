@@ -1,0 +1,27 @@
+.more-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20rpx;
+  border-left: 4rpx solid #4e59693a;
+}
+
+.more-box .more-icon {
+	width: 34rpx;
+	height: 40rpx;
+}
+
+.u-textarea {
+  background-color: #f7f7f7 !important;
+  padding: 20rpx !important;
+}
+
+.u-input {
+  background-color: #f7f7f7 !important;
+  border-radius: 8rpx !important;
+  padding: 22rpx !important;
+}
+
+.input-placeholder {
+  color: #999 !important;
+}

@@ -1,0 +1,268 @@
+{
+	"easycom": {
+		"autoscan": true,
+		"custom": {
+			"^u-(.*)": "uview-plus/components/u-$1/u-$1.vue",
+			"^up-(.*)": "uview-plus/components/u-$1/u-$1.vue"
+		}
+	},
+	"pages": [
+		{
+			"path": "pages/guide/guide",
+			"style": {
+				"navigationBarTitleText": "引导页",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/login/login",
+			"style": {
+				"navigationBarTitleText": "登录",
+				"navigationBarTextStyle": "black",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/agreement/agreement",
+			"style": {
+				"navigationBarTitleText": "用户协议"
+			}
+		},
+		{
+			"path": "pages/home/home",
+			"style": {
+				"navigationBarTitleText": "首页",
+				"navigationStyle": "custom",
+				"app-plus": {
+					"bounce": "vertical"
+				}
+			}
+		},
+		{
+			"path": "pages/shop/shop",
+			"style": {
+				"navigationBarTitleText": "幸福商城",
+				"navigationStyle": "custom",
+				"app-plus": {
+					"bounce": "vertical"
+				}
+			}
+		},
+		{
+			"path": "pages/productDetails/productDetails",
+			"style": {
+				"navigationBarTitleText": "商品详情"
+			}
+		},
+		{
+			"path": "pages/orderConfirmation/orderConfirmation",
+			"style": {
+				"navigationBarTitleText": "订单确认"
+			}
+		},
+		{
+			"path": "pages/selectAddress/selectAddress",
+			"style": {
+				"navigationBarTitleText": "选择地址"
+			}
+		},
+		{
+			"path": "pages/newAddress/newAddress",
+			"style": {
+				"navigationBarTitleText": "新增地址"
+			}
+		},
+		{
+			"path": "pages/exchangeSuccess/exchangeSuccess",
+			"style": {
+				"navigationBarTitleText": "兑换成功"
+			}
+		},
+		{
+			"path": "pages/exchangeRecord/exchangeRecord",
+			"style": {
+				"navigationBarTitleText": "兑换记录"
+			}
+		},
+		{
+			"path": "pages/exchangeDerails/exchangeDerails",
+			"style": {
+				"navigationBarTitleText": "兑换详情"
+			}
+		},
+		{
+			"path": "pages/profile/profile",
+			"style": {
+				"navigationBarTitleText": "我的",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/doingsDetailed/doingsDetailed",
+			"style": {
+				"navigationBarTitleText": "活动详情"
+			}
+		},
+		{
+			"path": "pages/setup/setup",
+			"style": {
+				"navigationBarTitleText": "设置"
+			}
+		},
+		{
+			"path": "pages/legumesDetail/legumesDetail",
+			"style": {
+				"navigationBarTitleText": "幸福豆明细"
+			}
+		},
+		{
+			"path": "pages/inviteFriends/inviteFriends",
+			"style": {
+				"navigationBarTitleText": "邀请好友",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/generatePoster/generatePoster",
+			"style": {
+				"navigationBarTitleText": "生成海报"
+			}
+		},
+		{
+			"path": "pages/serviceDetail/serviceDetail",
+			"style": {
+				"navigationBarTitleText": "服务详情"
+			}
+		},
+		{
+			"path": "pages/serviceReply/serviceReply",
+			"style": {
+				"navigationBarTitleText": "服务回复"
+			}
+		},
+		{
+			"path": "pages/organizeActivities/organizeActivities",
+			"style": {
+				"navigationBarTitleText": "我的发布活动"
+			}
+		},
+		{
+			"path": "pages/releaseActivity/releaseActivity",
+			"style": {
+				"navigationBarTitleText": "发布活动"
+			}
+		},
+		{
+			"path": "pages/activityDetails/activityDetails",
+			"style": {
+				"navigationBarTitleText": "活动详情"
+			}
+		},
+		{
+			"path": "pages/editInfo/editInfo",
+			"style": {
+				"navigationBarTitleText": "编辑个人信息"
+			}
+		},
+		{
+			"path": "pages/createGroup/createGroup",
+			"style": {
+				"navigationBarTitleText": "创建群聊"
+			}
+		},
+		{
+			"path": "pages/muteGroup/muteGroup",
+			"style": {
+				"navigationBarTitleText": "群内禁言"
+			}
+		},
+		{
+			"path": "pages/runStandard/runStandard",
+			"style": {
+				"navigationBarTitleText": "陪跑标准"
+			}
+		},
+		{
+			"path": "pages/modifyGroupName/modifyGroupName",
+			"style": {
+				"navigationBarTitleText": "修改群名称"
+			}
+		},
+		{
+			"path": "pages/messageCenter/messageCenter",
+			"style": {
+				"navigationBarTitleText": "消息中心"
+			}
+		},
+		{
+			"path": "pages/messageDetails/messageDetails",
+			"style": {
+				"navigationBarTitleText": "消息详情"
+			}
+		},
+		{
+			"path": "pages/groupUser/groupUser",
+			"style": {
+				"navigationBarTitleText": "人员管理"
+			}
+		},
+		{
+			"path": "pages/groupChat/groupChat",
+			"style": {
+				"navigationBarTitleText": "群聊",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/inviteFriendsRecord/inviteFriendsRecord",
+			"style": {
+				"navigationBarTitleText": "邀请记录"
+			}
+		},
+		{
+			"path": "pages/serviceTime/serviceTime",
+			"style": {
+				"navigationBarTitleText": "服务时间设置"
+			}
+		},
+		{
+			"path": "pages/personnelPreview/personnelPreview",
+			"style": {
+				"navigationBarTitleText": "预览"
+			}
+		}
+	],
+	"tabBar": {
+		"color": "#999",
+		"selectedColor": "#F92D47",
+		"backgroundColor": "#fff",
+		"borderStyle": "black",
+		"list": [
+			{
+				"pagePath": "pages/home/home",
+				"text": "首页",
+				"iconPath": "/static/images/tabbar/bar-index-icon.png",
+				"selectedIconPath": "/static/images/tabbar/bar-index-icon-on.png"
+			},
+			{
+				"pagePath": "pages/shop/shop",
+				"iconPath": "/static/images/tabbar/bar-shop-icon.png",
+				"selectedIconPath": "/static/images/tabbar/bar-shop-icon-on.png",
+				"text": "幸福商城"
+			},
+			{
+				"pagePath": "pages/profile/profile",
+				"iconPath": "/static/images/tabbar/bar-profile-icon.png",
+				"selectedIconPath": "/static/images/tabbar/bar-profile-icon-on.png",
+				"text": "我的"
+			}
+		]
+	},
+	"globalStyle": {
+		"navigationBarTextStyle": "white",
+		"navigationBarTitleText": "幸福俱乐部",
+		"navigationBarBackgroundColor": "#F92D47",
+		"backgroundColor": "#F92D47"
+	}
+}

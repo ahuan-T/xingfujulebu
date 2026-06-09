@@ -1,0 +1,205 @@
+import { appEvents, eventBus } from '@/app/app-events';
+import { getWatchCore } from '@/core/watch-sdk';
+import { usePlaybackStore } from '@/store/use-playback-store';
+import { usePlayerStore } from '@/store/use-player-store';
+import { usePlaybackList } from '@/components/page-watch-common/playback-list/use-playback-list';
+import { useLayoutStore } from '@/store/use-layout-store';
+import {
+  FullScreenMode,
+  PlaybackMode,
+  PlaybackTarget,
+  PlayerEvents,
+  PlayerEventsRelations,
+  PlayStatus,
+} from '@polyv/live-watch-sdk';
+import { onBeforeUnmount } from 'vue';
+import { usePlayerAction } from './use-player-action';
+import { useWebviewStore } from '@/store/use-webview-store';
+
+/**
+ * 播放器相关事件 hook
+ */
+export const usePlayerEvent = () => {
+  const playerStore = usePlayerStore();
+  const playbackStore = usePlaybackStore();
+  const layoutStore = useLayoutStore();
+  const webviewStore = useWebviewStore();
+
+  const { toToggleBarrageMobileSettingVisible, forcePausePlay, toFreezePlay } = usePlayerAction();
+
+  function onPlayerConfigLoaded(): void {
+    if (!webviewStore.curWebviewPageIsActive) {
+      toFreezePlay(true);
+    }
+  }
+
+  function onPlayerInited(): void {
+    playerStore.$patch({
+      playerInited: true,
+    });
+
+    if (!webviewStore.curWebviewPageIsActive) {
+      forcePausePlay();
+      toFreezePlay(true);
+    }
+  }
+
+  function onPlayerPlaying(): void {
+    if (!webviewStore.curWebviewPageIsActive) {
+      playerStore.$patch({
+        isPlayStarted: false,
+        playStatus: PlayStatus.Pause,
+      });
+      forcePausePlay();
+      return;
+    }
+
+    playerStore.$patch({
+      isPlayStarted: true,
+      playStatus: PlayStatus.Playing,
+    });
+  }
+
+  function onHistoryPlay(evt: { historyTime: number }): void {
+    eventBus.$emit(appEvents.player.ShowHistoryTips, evt.historyTime);
+  }
+
+  /** 处理回放播放结束 */
+  async function onPlaybackOver() {
+    const { onClickPlaybackItem } = usePlaybackList();
+
+    const toPlayTarget = async (target: PlaybackTarget) => {
+      await onClickPlaybackItem(target);
+    };
+
+    // 单个回放
+    if (
+      playbackStore.playbackMode === PlaybackMode.Single &&
+      playbackStore.currentPlaybackTarget &&
+      !playbackStore.chatReplayEnabled && // 单个回放结束后，如果处于聊天重放，就不再重复播放了
+      playbackStore.loopPlayEnabled
+    ) {
+      await toPlayTarget(playbackStore.currentPlaybackTarget);
+      return;
+    }
+
+    // 回放列表为空
+    if (playbackStore.playbackList.length === 0) {
+      return;
+    }
+
+    let playbackTarget: PlaybackTarget | undefined;
+    const playbackLength = playbackStore.playbackList.length;
+    const currentIndex = playbackStore.playbackList.findIndex(target => {
+      return target.playbackId === playbackStore.currentPlaybackTarget?.playbackId;
+    });
+
+    if (currentIndex === playbackLength - 1) {
+      // 当前播放的是列表的最后一个
+      if (playbackStore.isNoMore) {
+        // 已经拿完了回放列表，则播放第一个
+        if (playbackStore.loopPlayEnabled) {
+          playbackTarget = playbackStore.playbackList[0];
+        }
+      } else {
+        // 加载下一页
+        await playbackStore.loadNextPlaybackList();
+        const nextTarget = playbackStore.playbackList[currentIndex + 1];
+        playbackTarget = nextTarget;
+      }
+    } else {
+      // 下一个是在本页
+      const nextTarget = playbackStore.playbackList[currentIndex + 1];
+      playbackTarget = nextTarget;
+    }
+
+    // 获取新的播放目标来播放
+    if (playbackTarget) {
+      await toPlayTarget(playbackTarget);
+    }
+  }
+
+  /** 音量修改 */
+  function onVolumeChanged() {
+    const watchCore = getWatchCore();
+    const currentVolume = watchCore.player.getCurrentVolume();
+    playerStore.$patch({ currentVolume });
+  }
+
+  /** 调起弹幕设置弹窗 */
+  function onBarrageSettingClick() {
+    toToggleBarrageMobileSettingVisible(true);
+  }
+
+  /** 全屏 */
+  function onToggleFullScreen({
+    isPlayerFullscreen,
+    fullScreenMode,
+  }: PlayerEventsRelations[PlayerEvents.ToggleFullScreen]) {
+    layoutStore.$patch({
+      mobileNormalLatencyPlayerIsFullscreen: isPlayerFullscreen,
+    });
+
+    // 正常延迟播放器网页全屏时需要同步处理标识位
+    if (fullScreenMode === FullScreenMode.WebHtml) {
+      layoutStore.$patch({
+        mobilePlayerIsPageFullscreen: isPlayerFullscreen,
+      });
+    }
+  }
+
+  /** sdk 播放器 UI 控制栏显隐 */
+  function onSdkPlayerUIControlVisible(
+    data: PlayerEventsRelations[PlayerEvents.PlayerUIControlDisplay],
+  ) {
+    playerStore.$patch({
+      sdkPlayerUIControlVisible: data.visible,
+    });
+  }
+
+  /** 绑定播放器事件 */
+  function bindPlayerEvents() {
+    unbindPlayerEvents();
+    const watchCore = getWatchCore();
+
+    watchCore.player.eventEmitter.on(PlayerEvents.PlayerConfigLoaded, onPlayerConfigLoaded);
+    watchCore.player.eventEmitter.on(PlayerEvents.PlayerInited, onPlayerInited);
+    watchCore.player.eventEmitter.on(PlayerEvents.PlayerPlaying, onPlayerPlaying);
+    watchCore.player.eventEmitter.on(PlayerEvents.HistoryPlay, onHistoryPlay);
+    watchCore.player.eventEmitter.on(PlayerEvents.PlaybackOver, onPlaybackOver);
+    watchCore.player.eventEmitter.on(PlayerEvents.VolumeChange, onVolumeChanged);
+    watchCore.player.eventEmitter.on(PlayerEvents.BarrageSettingClick, onBarrageSettingClick);
+    watchCore.player.eventEmitter.on(PlayerEvents.ToggleFullScreen, onToggleFullScreen);
+    watchCore.player.eventEmitter.on(
+      PlayerEvents.PlayerUIControlDisplay,
+      onSdkPlayerUIControlVisible,
+    );
+  }
+
+  /** 解绑播放器事件 */
+  function unbindPlayerEvents() {
+    const watchCore = getWatchCore();
+
+    watchCore.player.eventEmitter.off(PlayerEvents.PlayerConfigLoaded, onPlayerConfigLoaded);
+    watchCore.player.eventEmitter.off(PlayerEvents.PlayerInited, onPlayerInited);
+    watchCore.player.eventEmitter.off(PlayerEvents.PlayerPlaying, onPlayerPlaying);
+    watchCore.player.eventEmitter.off(PlayerEvents.HistoryPlay, onHistoryPlay);
+    watchCore.player.eventEmitter.off(PlayerEvents.PlaybackOver, onPlaybackOver);
+    watchCore.player.eventEmitter.off(PlayerEvents.VolumeChange, onVolumeChanged);
+    watchCore.player.eventEmitter.off(PlayerEvents.BarrageSettingClick, onBarrageSettingClick);
+    watchCore.player.eventEmitter.off(PlayerEvents.ToggleFullScreen, onToggleFullScreen);
+    watchCore.player.eventEmitter.off(
+      PlayerEvents.PlayerUIControlDisplay,
+      onSdkPlayerUIControlVisible,
+    );
+  }
+
+  onBeforeUnmount(() => {
+    unbindPlayerEvents();
+  });
+
+  return {
+    bindPlayerEvents,
+    unbindPlayerEvents,
+  };
+};
